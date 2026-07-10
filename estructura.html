@@ -1,0 +1,797 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Mapa Mental | Lomitería El Rey</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet" />
+<style>
+* { margin: 0; padding: 0; box-sizing: border-box; }
+
+body {
+  font-family: 'Inter', sans-serif;
+  background: #0d0d1a;
+  color: #fff;
+  overflow: hidden;
+  height: 100vh;
+  width: 100vw;
+  user-select: none;
+}
+
+#graph-canvas {
+  position: fixed;
+  top: 0; left: 0;
+  width: 100%; height: 100%;
+  display: block;
+  cursor: grab;
+}
+#graph-canvas:active { cursor: grabbing; }
+
+/* ─── HEADER ─── */
+.header-bar {
+  position: fixed;
+  top: 0; left: 0; right: 0;
+  z-index: 50;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 14px 28px;
+  background: linear-gradient(180deg, rgba(13,13,26,0.92) 60%, transparent);
+  pointer-events: none;
+}
+.header-bar > * { pointer-events: auto; }
+
+.header-bar .brand {
+  font-size: 1.25rem;
+  font-weight: 800;
+  text-decoration: none;
+  color: #fff;
+  letter-spacing: -0.5px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.header-bar .brand span { color: #ff6b35; }
+.header-bar .brand .logo-dot {
+  width: 10px; height: 10px;
+  border-radius: 50%;
+  background: #ff6b35;
+  display: inline-block;
+  animation: pulse-dot 2s ease-in-out infinite;
+}
+@keyframes pulse-dot {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(255,107,53,0.6); }
+  50% { box-shadow: 0 0 0 8px rgba(255,107,53,0); }
+}
+
+.header-bar .back-link {
+  color: rgba(255,255,255,0.5);
+  text-decoration: none;
+  font-size: 0.85rem;
+  font-weight: 500;
+  transition: color 0.2s;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.header-bar .back-link:hover { color: #fff; }
+
+/* ─── RIGHT INFO PANEL ─── */
+#info-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 55;
+  background: rgba(0,0,0,0.3);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.4s;
+}
+#info-overlay.open {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+#info-panel {
+  position: fixed;
+  top: 0; right: 0;
+  z-index: 60;
+  width: 400px;
+  height: 100vh;
+  background: rgba(16,16,32,0.98);
+  backdrop-filter: blur(28px);
+  -webkit-backdrop-filter: blur(28px);
+  border-left: 1px solid rgba(255,255,255,0.06);
+  transform: translateX(100%);
+  transition: transform 0.5s cubic-bezier(0.22, 1, 0.36, 1),
+              box-shadow 0.5s cubic-bezier(0.22, 1, 0.36, 1);
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+}
+#info-panel.open {
+  transform: translateX(0);
+  box-shadow: -20px 0 60px rgba(0,0,0,0.5);
+}
+
+#info-panel .panel-accent {
+  height: 4px;
+  width: 100%;
+  flex-shrink: 0;
+}
+
+#info-panel .panel-body {
+  padding: 28px 32px 40px;
+  flex: 1;
+}
+
+#info-panel .panel-top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  margin-bottom: 6px;
+}
+
+#info-panel .panel-type-badge {
+  font-size: 0.6rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 1.5px;
+  color: rgba(255,255,255,0.3);
+  padding: 4px 12px;
+  border-radius: 20px;
+  border: 1px solid rgba(255,255,255,0.08);
+  display: inline-block;
+}
+
+#info-panel .close-btn {
+  background: none;
+  border: none;
+  color: rgba(255,255,255,0.25);
+  font-size: 1.4rem;
+  cursor: pointer;
+  padding: 2px 6px;
+  border-radius: 6px;
+  transition: all 0.2s;
+  line-height: 1;
+}
+#info-panel .close-btn:hover {
+  color: #fff;
+  background: rgba(255,255,255,0.06);
+}
+
+#info-panel h2 {
+  font-size: 1.4rem;
+  font-weight: 700;
+  margin: 8px 0 16px;
+  line-height: 1.3;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+#info-panel .panel-desc {
+  font-size: 0.88rem;
+  line-height: 1.8;
+  color: rgba(255,255,255,0.65);
+  margin-bottom: 20px;
+  white-space: pre-line;
+}
+
+#info-panel .panel-section-title {
+  font-size: 0.65rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 1.2px;
+  color: rgba(255,255,255,0.2);
+  margin-bottom: 10px;
+}
+
+#info-panel .panel-tags {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+  margin-bottom: 24px;
+}
+#info-panel .panel-tags .tag {
+  font-size: 0.7rem;
+  padding: 4px 12px;
+  border-radius: 20px;
+  background: rgba(255,255,255,0.05);
+  color: rgba(255,255,255,0.45);
+  font-weight: 500;
+}
+
+#info-panel .connected-nodes {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+#info-panel .connected-node {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 12px;
+  border-radius: 8px;
+  background: rgba(255,255,255,0.03);
+  border: 1px solid rgba(255,255,255,0.04);
+  font-size: 0.82rem;
+  font-weight: 500;
+  color: rgba(255,255,255,0.5);
+  transition: all 0.2s;
+  cursor: pointer;
+}
+#info-panel .connected-node:hover {
+  background: rgba(255,255,255,0.06);
+  color: #fff;
+}
+#info-panel .connected-node .dot {
+  width: 6px; height: 6px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+/* ─── LEGEND ─── */
+#legend {
+  position: fixed;
+  left: 24px;
+  bottom: 28px;
+  z-index: 40;
+  display: flex;
+  gap: 16px;
+  background: rgba(18,18,35,0.65);
+  backdrop-filter: blur(12px);
+  padding: 10px 18px;
+  border-radius: 10px;
+  border: 1px solid rgba(255,255,255,0.05);
+}
+#legend .legend-item {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.6rem;
+  font-weight: 500;
+  color: rgba(255,255,255,0.35);
+  text-transform: uppercase;
+  letter-spacing: 0.3px;
+}
+#legend .legend-dot {
+  width: 7px; height: 7px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+/* ─── HINT ─── */
+#hint {
+  position: fixed;
+  bottom: 28px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 30;
+  font-size: 0.75rem;
+  color: rgba(255,255,255,0.12);
+  font-weight: 400;
+  transition: opacity 0.6s;
+  pointer-events: none;
+}
+#hint.hidden { opacity: 0; }
+
+/* ─── RESPONSIVE ─── */
+@media (max-width: 768px) {
+  .header-bar { padding: 10px 16px; }
+  .header-bar .brand { font-size: 1rem; }
+  #legend { display: none; }
+  #hint { display: none; }
+  #info-panel { width: 100vw; }
+  #info-panel .panel-body { padding: 20px 20px 32px; }
+}
+</style>
+</head>
+<body>
+
+<header class="header-bar">
+  <a class="brand" href="estructura.html">
+    <span class="logo-dot"></span>
+    Lomitería <span>EL REY</span>
+  </a>
+  <a class="back-link" href="index.html">← Volver al sitio</a>
+</header>
+
+<canvas id="graph-canvas"></canvas>
+
+<div id="info-overlay"></div>
+
+<div id="info-panel">
+  <div class="panel-accent" id="panel-accent"></div>
+  <div class="panel-body">
+    <div class="panel-top">
+      <span class="panel-type-badge" id="panel-type"></span>
+      <button class="close-btn" id="panel-close">✕</button>
+    </div>
+    <h2><span id="panel-title"></span></h2>
+    <div class="panel-desc" id="panel-desc"></div>
+    <div class="panel-section-title">Etiquetas</div>
+    <div class="panel-tags" id="panel-tags"></div>
+    <div class="panel-section-title">Conexiones</div>
+    <div class="connected-nodes" id="panel-connections"></div>
+  </div>
+</div>
+
+<div id="legend"></div>
+
+<div id="hint">Hacé clic en un nodo · Arrastrá el fondo para mover la vista</div>
+
+<script>
+// ─────────────────────────────────────────────
+// DATA
+// ─────────────────────────────────────────────
+const COLORS = {
+  main:    '#ff6b35',
+  page:    '#4ecdc4',
+  data:    '#ffd93d',
+  code:    '#a8e6cf',
+  service: '#6c5ce7',
+  style:   '#fd79a8',
+};
+
+const TYPE_LABELS = {
+  main:    'PRINCIPAL',
+  page:    'PÁGINA',
+  data:    'DATOS',
+  code:    'LÓGICA',
+  service: 'SERVICIO EXTERNO',
+  style:   'ESTILOS',
+};
+
+const nodesRaw = [
+  {
+    id:'main', label:'Lomitería\nEl Rey', type:'main',
+    desc:'Proyecto frontend de catálogo digital para una lomitería.\n\nTecnologías:\n• HTML5 semántico para la estructura de las páginas\n• CSS3 + Bootstrap 5.3.3 para el diseño responsive\n• JavaScript vanilla para toda la lógica interactiva\n• localStorage del navegador como base de datos\n\nCaracterísticas:\n• 5 páginas web interconectadas\n• Panel administrador con CRUD completo\n• Catálogo con filtros dinámicos\n• Integración con WhatsApp para pedidos\n• Sin necesidad de backend ni servidor',
+    tags:['Proyecto','Frontend','Web','Vanilla JS']
+  },
+  {
+    id:'index', label:'Inicio\nindex.html', type:'page',
+    desc:'Página principal del sitio. Es la landing page que recibe al usuario.\n\nSecciones:\n• Hero con llamado a la acción y oferta destacada\n• Slider horizontal de promociones (carga dinámica desde JS)\n• Navegación principal entre páginas\n• Footer con enlaces y acceso al panel admin\n\nEs la puerta de entrada al sitio y muestra lo más importante: ofertas vigentes y acceso rápido al menú.',
+    tags:['Landing','Hero','Slider','Principal']
+  },
+  {
+    id:'menu', label:'Menú\nmenu.html', type:'page',
+    desc:'Catálogo completo de productos con sistema de filtros.\n\nFuncionalidades:\n• Filtros por categoría (Lomitos, Combos, Bebidas, Al Plato)\n• Tarjetas con imagen, descripción y precio\n• Precios promocionales con tachado y badge "OFERTA"\n• Botón "+" para pedir por WhatsApp directamente\n• Productos para adultos con bloqueo por edad\n\nLos productos se renderizan dinámicamente desde los datos en localStorage.',
+    tags:['Catálogo','Filtros','Tarjetas','Productos']
+  },
+  {
+    id:'contacto', label:'Contacto\ncontacto.html', type:'page',
+    desc:'Página de contacto y ubicación del local.\n\nContenido:\n• Mapa interactivo de Google Maps con la ubicación exacta\n• Dirección: CTFP - San Lorenzo, Paraguay\n• Teléfono de contacto\n• Horarios: Lun a Dom de 19:00 a 00:00\n• Botón directo a WhatsApp para pedidos\n\nDiseñada para que el cliente encuentre fácilmente la ubicación y pueda hacer pedidos rápido.',
+    tags:['Contacto','Mapa','WhatsApp','Ubicación']
+  },
+  {
+    id:'login', label:'Login\nlogin.html', type:'page',
+    desc:'Portal de acceso al panel de administración.\n\nDetalles:\n• Formulario de inicio de sesión con usuario y contraseña\n• Credenciales por defecto: admin / rey123\n• Validación del lado del cliente en JavaScript\n• Redirección a admin.html si las credenciales son correctas\n• Diseño centrado y minimalista\n\nEs la puerta de entrada para gestionar el catálogo de productos.',
+    tags:['Auth','Login','Admin','Seguridad']
+  },
+  {
+    id:'admin', label:'Admin\nadmin.html', type:'page',
+    desc:'Panel de control para la gestión completa del catálogo.\n\nFuncionalidades:\n• Crear nuevas categorías de productos\n• Agregar productos con nombre, descripción, imagen y precio\n• Editar productos existentes con carga de datos automática\n• Eliminar productos del catálogo\n• Marcar productos como promoción o para adultos\n• Vista en tabla de todos los productos\n\nToda la información se guarda automáticamente en localStorage.',
+    tags:['CRUD','Admin','Dashboard','Gestión']
+  },
+  {
+    id:'style', label:'style.css', type:'style',
+    desc:'Hoja de estilos personalizada del proyecto.\n\nCaracterísticas:\n• Variables CSS para colores corporativos (rojo #d62300, amarillo #ffb500)\n• Fuente Poppins de Google Fonts\n• Animaciones: floating, hover effects en cards\n• Navegación tipo pill con efecto activo\n• Hero section con fondo amarillo y dropshadow\n• Slider horizontal sin scrollbar\n• Diseño responsive con media queries\n• Transiciones suaves en todos los elementos interactivos',
+    tags:['CSS','Estilos','Animación','Responsive']
+  },
+  {
+    id:'script', label:'script.js', type:'code',
+    desc:'Corazón lógico del proyecto. Archivo JavaScript principal (335 líneas).\n\nQué hace:\n• Gestiona datos en localStorage (leer, guardar, actualizar)\n• Renderiza productos dinámicamente en el menú\n• Filtra productos por categoría\n• Controla el panel admin: crear, editar, eliminar productos\n• Maneja el login de administrador\n• Muestra promociones en el slider de la home\n• Formatea precios en guaraníes (Gs.)\n• Función "refreshAll" que actualiza todo el sitio',
+    tags:['JavaScript','Lógica','DOM','localStorage']
+  },
+  {
+    id:'localStorage', label:'localStorage', type:'data',
+    desc:'Sistema de almacenamiento local del navegador.\n\nClaves utilizadas:\n• lomiteria_products → array JSON con todos los productos\n• lomiteria_categories → array JSON con nombres de categorías\n\nVentajas:\n• Los datos persisten aunque se cierre el navegador\n• No requiere servidor ni base de datos externa\n• Fácil de inspeccionar desde DevTools\n• Sincronización inmediata en toda la aplicación\n\nEs la base de datos del proyecto, 100% en el frontend.',
+    tags:['Almacenamiento','Persistencia','Navegador','JSON']
+  },
+  {
+    id:'products', label:'Productos', type:'data',
+    desc:'Datos de ejemplo del catálogo con 8 productos iniciales.\n\nLista completa:\n• Lomito Clásico — $28.000\n• Lomito Completo — $35.000\n• Lomito Árabe Especial — $32.000 (oferta)\n• Combo Rey Doble — $65.000 (oferta)\n• Cerveza Pilsen 1L — $18.000 (adultos)\n• Lomito al Plato Power — $45.000\n• Gaseosa Coca-Cola 500ml — $8.000\n• Promo Amigos — $90.000 (oferta)\n\nCada producto tiene: id, nombre, precio, descripción, imagen, categorías, y flags de promo/adulto.',
+    tags:['Datos','Ejemplos','Precios','Catálogo']
+  },
+  {
+    id:'categories', label:'Categorías', type:'data',
+    desc:'Sistema de clasificación para organizar los productos.\n\nCategorías por defecto:\n• Lomitos — Sánguches de lomo clásicos y especiales\n• Combos — Paquetes con varios productos a precio especial\n• Bebidas — Gaseosas, cervezas y más\n• Al Plato — Lomos servidos en plato con guarniciones\n\nLos administradores pueden crear nuevas categorías desde el panel. Cada producto puede pertenecer a una o más categorías.',
+    tags:['Clasificación','Filtros','Organización']
+  },
+  {
+    id:'whatsapp', label:'WhatsApp', type:'service',
+    desc:'Integración con WhatsApp para recibir pedidos.\n\nCómo funciona:\n• Enlaces directos: https://wa.me/595981123456\n• Botón "Pedir Ahora" en la página de inicio\n• Botón "+" en cada producto del menú\n• Abre WhatsApp con el número del local pre-cargado\n\nPermite a los clientes hacer pedidos de forma rápida y directa desde cualquier dispositivo.',
+    tags:['API','Mensajería','Pedidos','Enlace']
+  },
+  {
+    id:'maps', label:'Google\nMaps', type:'service',
+    desc:'Mapa interactivo para mostrar la ubicación del local.\n\nDetalles:\n• Incrustado mediante iframe de Google Maps\n• Ubicación: CTFP-PJ - SNPP, San Lorenzo, Paraguay\n• Coordenadas: -25.334834, -57.526471\n• Diseño responsive con aspect-ratio 16:9\n• Cargado con lazy loading para optimizar rendimiento\n\nAyuda a los clientes a encontrar el local fácilmente.',
+    tags:['Mapa','Geolocalización','Iframe','Google']
+  },
+  {
+    id:'bootstrap', label:'Bootstrap\n5.3.3', type:'service',
+    desc:'Framework CSS que agiliza el desarrollo del diseño.\n\nComponentes utilizados:\n• Grid system (container, row, col) para el layout\n• Cards para las tarjetas de productos\n• Buttons con estilos predefinidos\n• Badges para etiquetas de oferta\n• Navbar para la barra de navegación\n• Utility classes para spacing, colores y tipografía\n\nCargado desde CDN, versión 5.3.3.',
+    tags:['Framework','CSS','CDN','Responsive']
+  },
+  {
+    id:'promos', label:'Ofertas\ny Promos', type:'data',
+    desc:'Sistema de promociones y ofertas destacadas.\n\nCómo funciona:\n• Productos con flag "promo: true" aparecen como oferta\n• Muestran badge rojo "OFERTA 🔥" en la esquina\n• Precio original tachado + precio promocional en rojo\n• Slider horizontal en la página de inicio\n• 3 productos vienen con promo por defecto: Lomito Árabe, Combo Rey Doble y Promo Amigos\n\nLas promos se gestionan desde el panel admin activando el switch correspondiente.',
+    tags:['Ofertas','Descuentos','Promociones','Slider']
+  },
+];
+
+const edges = [
+  ['main','index'], ['main','menu'], ['main','contacto'], ['main','login'], ['main','admin'],
+  ['main','style'], ['main','script'], ['main','localStorage'], ['main','products'], ['main','categories'],
+  ['main','whatsapp'], ['main','maps'], ['main','bootstrap'], ['main','promos'],
+  ['index','menu'], ['index','contacto'], ['index','promos'], ['index','style'], ['index','script'],
+  ['menu','style'], ['menu','script'], ['menu','products'], ['menu','categories'], ['menu','whatsapp'], ['menu','promos'],
+  ['contacto','maps'], ['contacto','whatsapp'], ['contacto','style'],
+  ['login','admin'], ['login','script'],
+  ['admin','style'], ['admin','script'], ['admin','products'], ['admin','categories'],
+  ['script','localStorage'], ['script','products'], ['script','categories'],
+  ['localStorage','products'], ['localStorage','categories'],
+  ['products','categories'], ['products','promos'],
+  ['bootstrap','style'],
+];
+
+// ─────────────────────────────────────────────
+// LAYOUT — organized positions
+// ─────────────────────────────────────────────
+const LAYOUT = {
+  main:        { x: 0, y: 0 },
+
+  // Pages — right side
+  index:       { x: 240, y: -150 },
+  menu:        { x: 240, y: -70 },
+  contacto:    { x: 240, y: 10 },
+  login:       { x: 240, y: 90 },
+  admin:       { x: 240, y: 170 },
+
+  // Data — left side
+  localStorage:{ x: -240, y: -130 },
+  products:    { x: -240, y: -45 },
+  categories:  { x: -240, y: 40 },
+  promos:      { x: -240, y: 125 },
+
+  // Services — top
+  whatsapp:    { x: -110, y: -240 },
+  maps:        { x: 0, y: -260 },
+  bootstrap:   { x: 110, y: -240 },
+
+  // Code & Style — bottom
+  script:      { x: -80, y: 240 },
+  style:       { x: 80, y: 240 },
+};
+
+// ─────────────────────────────────────────────
+// SETUP
+// ─────────────────────────────────────────────
+const canvas = document.getElementById('graph-canvas');
+const ctx = canvas.getContext('2d');
+
+let W, H;
+function resize() {
+  W = canvas.width = window.innerWidth;
+  H = canvas.height = window.innerHeight;
+}
+window.addEventListener('resize', resize);
+resize();
+
+const nodesMap = {};
+nodesRaw.forEach(n => {
+  const pos = LAYOUT[n.id];
+  nodesMap[n.id] = {
+    ...n,
+    x: pos.x,
+    y: pos.y,
+    targetX: pos.x,
+    targetY: pos.y,
+    radius: n.type === 'main' ? 38 : n.type === 'page' ? 30 : 24,
+    floatOffset: Math.random() * Math.PI * 2,
+    floatSpeed: 0.3 + Math.random() * 0.2,
+    floatAmp: 2 + Math.random() * 2,
+  };
+});
+
+const edgeList = edges.map(([s,t]) => ({ source: s, target: t }));
+
+// ─────────────────────────────────────────────
+// RENDER
+// ─────────────────────────────────────────────
+function getColor(type) { return COLORS[type] || '#888'; }
+
+let mouseX = -1e9, mouseY = -1e9;
+let hoveredNode = null;
+let selectedId = null;
+let offsetX = 0, offsetY = 0;
+let isDragging = false, dragCanvas = false;
+let dragStartX, dragStartY, dragStartOX, dragStartOY;
+
+canvas.addEventListener('mousemove', e => {
+  mouseX = e.clientX - W/2 - offsetX;
+  mouseY = e.clientY - H/2 - offsetY;
+  if (isDragging && dragCanvas) {
+    offsetX = dragStartOX + (e.clientX - dragStartX);
+    offsetY = dragStartOY + (e.clientY - dragStartY);
+  }
+});
+canvas.addEventListener('mousedown', e => {
+  const nx = e.clientX - W/2 - offsetX;
+  const ny = e.clientY - H/2 - offsetY;
+  if (!hitTest(nx, ny)) {
+    dragCanvas = true;
+    isDragging = true;
+    dragStartX = e.clientX;
+    dragStartY = e.clientY;
+    dragStartOX = offsetX;
+    dragStartOY = offsetY;
+  }
+});
+canvas.addEventListener('mouseup', e => {
+  if (dragCanvas) { dragCanvas = false; isDragging = false; return; }
+  const nx = e.clientX - W/2 - offsetX;
+  const ny = e.clientY - H/2 - offsetY;
+  const hit = hitTest(nx, ny);
+  if (hit) { selectedId = hit.id; showInfo(hit); }
+});
+canvas.addEventListener('mouseleave', () => { mouseX = -1e9; mouseY = -1e9; hoveredNode = null; });
+
+// Touch
+canvas.addEventListener('touchstart', e => {
+  e.preventDefault();
+  const t = e.changedTouches[0];
+  const nx = t.clientX - W/2 - offsetX;
+  const ny = t.clientY - H/2 - offsetY;
+  if (!hitTest(nx, ny)) {
+    dragCanvas = true; isDragging = true;
+    dragStartX = t.clientX; dragStartY = t.clientY;
+    dragStartOX = offsetX; dragStartOY = offsetY;
+  } else {
+    const hit = hitTest(nx, ny);
+    if (hit) { selectedId = hit.id; showInfo(hit); }
+  }
+}, { passive: false });
+canvas.addEventListener('touchmove', e => {
+  e.preventDefault();
+  if (!isDragging || !dragCanvas) return;
+  const t = e.changedTouches[0];
+  offsetX = dragStartOX + (t.clientX - dragStartX);
+  offsetY = dragStartOY + (t.clientY - dragStartY);
+}, { passive: false });
+canvas.addEventListener('touchend', e => { e.preventDefault(); if (dragCanvas) { dragCanvas = false; isDragging = false; } }, { passive: false });
+
+function hitTest(nx, ny) {
+  const list = Object.values(nodesMap);
+  for (let i = list.length - 1; i >= 0; i--) {
+    const n = list[i];
+    const dx = nx - n.x, dy = ny - n.y;
+    if (dx*dx + dy*dy <= n.radius * n.radius * 1.5) return n;
+  }
+  return null;
+}
+
+let time = 0;
+
+function render() {
+  time += 0.016;
+  ctx.clearRect(0, 0, W, H);
+
+  ctx.save();
+  ctx.translate(W/2 + offsetX, H/2 + offsetY);
+
+  // Subtle grid
+  ctx.strokeStyle = 'rgba(255,255,255,0.015)';
+  ctx.lineWidth = 1;
+  const gs = 50;
+  const gx = (-W/2 - offsetX) % gs;
+  const gy = (-H/2 - offsetY) % gs;
+  for (let x = -W + gx; x < W*2; x += gs) {
+    ctx.beginPath(); ctx.moveTo(x, -H); ctx.lineTo(x, H); ctx.stroke();
+  }
+  for (let y = -H + gy; y < H*2; y += gs) {
+    ctx.beginPath(); ctx.moveTo(-W, y); ctx.lineTo(W, y); ctx.stroke();
+  }
+
+  // Floating animation — gentle sine oscillation around target
+  Object.values(nodesMap).forEach(n => {
+    const drift = Math.sin(time * n.floatSpeed + n.floatOffset) * n.floatAmp;
+    n.x = n.targetX + drift;
+    n.y = n.targetY + Math.cos(time * n.floatSpeed * 0.7 + n.floatOffset * 1.3) * n.floatAmp * 0.6;
+  });
+
+  // Hover detection
+  hoveredNode = hitTest(mouseX, mouseY);
+
+  // Edges
+  edgeList.forEach(e => {
+    const a = nodesMap[e.source];
+    const b = nodesMap[e.target];
+    if (!a || !b) return;
+    const isActive = selectedId && (e.source === selectedId || e.target === selectedId);
+    const isHovered = hoveredNode && (e.source === hoveredNode.id || e.target === hoveredNode.id);
+    let alpha = 0.08;
+    let width = 1;
+    if (isActive) { alpha = 0.6; width = 2.5; }
+    else if (isHovered) { alpha = 0.25; width = 1.5; }
+
+    ctx.beginPath();
+    ctx.moveTo(a.x, a.y);
+    ctx.lineTo(b.x, b.y);
+    ctx.strokeStyle = `rgba(255,255,255,${alpha})`;
+    ctx.lineWidth = width;
+    ctx.stroke();
+
+    if (isActive) {
+      ctx.beginPath();
+      ctx.moveTo(a.x, a.y);
+      ctx.lineTo(b.x, b.y);
+      ctx.strokeStyle = `rgba(255,255,255,${alpha * 0.15})`;
+      ctx.lineWidth = 10;
+      ctx.stroke();
+    }
+  });
+
+  // Nodes
+  const sorted = Object.values(nodesMap).sort((a,b) => a.radius - b.radius);
+  sorted.forEach(n => {
+    const isSelected = selectedId === n.id;
+    const isHovered = hoveredNode && hoveredNode.id === n.id;
+    const color = getColor(n.type);
+
+    // Glow for selected/hovered
+    if (isSelected || isHovered) {
+      const grad = ctx.createRadialGradient(n.x, n.y, 0, n.x, n.y, n.radius * 3);
+      grad.addColorStop(0, color + '30');
+      grad.addColorStop(1, 'transparent');
+      ctx.beginPath();
+      ctx.arc(n.x, n.y, n.radius * 3, 0, Math.PI * 2);
+      ctx.fillStyle = grad;
+      ctx.fill();
+
+      const pulse = Math.sin(time * 3) * 0.12 + 0.88;
+      ctx.beginPath();
+      ctx.arc(n.x, n.y, n.radius * pulse * 1.4, 0, Math.PI * 2);
+      ctx.strokeStyle = color + '40';
+      ctx.lineWidth = 2;
+      ctx.stroke();
+    }
+
+    // Shadow
+    ctx.shadowColor = color + '60';
+    ctx.shadowBlur = isSelected ? 30 : isHovered ? 20 : 10;
+
+    // Circle gradient
+    const r = n.radius;
+    const grad = ctx.createRadialGradient(n.x - r*0.3, n.y - r*0.3, 0, n.x, n.y, r);
+    const a1 = isSelected ? 'ff' : 'ee';
+    const a2 = isHovered ? 'dd' : 'bb';
+    grad.addColorStop(0, color + a1);
+    grad.addColorStop(0.7, color + a2);
+    grad.addColorStop(1, color + '99');
+    ctx.beginPath();
+    ctx.arc(n.x, n.y, r, 0, Math.PI * 2);
+    ctx.fillStyle = grad;
+    ctx.fill();
+
+    // Border
+    ctx.shadowBlur = 0;
+    ctx.beginPath();
+    ctx.arc(n.x, n.y, r, 0, Math.PI * 2);
+    ctx.strokeStyle = isSelected ? '#fff' : color + '80';
+    ctx.lineWidth = isSelected ? 2.5 : 1.5;
+    ctx.stroke();
+
+    // Label
+    const lines = n.label.split('\n');
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    const fontSize = n.type === 'main' ? 12 : n.type === 'page' ? 10 : 9;
+    ctx.font = `600 ${fontSize}px 'Inter', sans-serif`;
+    const lineH = fontSize + 3;
+    const totalH = lines.length * lineH;
+    const startY = n.y - totalH/2 + lineH/2;
+    lines.forEach((line, i) => {
+      ctx.fillStyle = '#fff';
+      ctx.shadowColor = 'rgba(0,0,0,0.7)';
+      ctx.shadowBlur = 4;
+      ctx.fillText(line, n.x, startY + i * lineH);
+    });
+    ctx.shadowBlur = 0;
+  });
+
+  ctx.restore();
+  requestAnimationFrame(render);
+}
+
+// ─────────────────────────────────────────────
+// INFO PANEL (RIGHT SIDEBAR)
+// ─────────────────────────────────────────────
+const panel = document.getElementById('info-panel');
+const overlay = document.getElementById('info-overlay');
+const panelTitle = document.getElementById('panel-title');
+const panelDesc = document.getElementById('panel-desc');
+const panelType = document.getElementById('panel-type');
+const panelTags = document.getElementById('panel-tags');
+const panelAccent = document.getElementById('panel-accent');
+const panelClose = document.getElementById('panel-close');
+const panelConnections = document.getElementById('panel-connections');
+
+function showInfo(node) {
+  panelTitle.textContent = node.label.replace('\n', ' ');
+  panelDesc.textContent = node.desc;
+  panelType.textContent = TYPE_LABELS[node.type] || node.type;
+  panelAccent.style.background = getColor(node.type);
+  panelTags.innerHTML = node.tags.map(t => `<span class="tag">${t}</span>`).join('');
+
+  // Connections
+  const connected = edgeList
+    .filter(e => e.source === node.id || e.target === node.id)
+    .map(e => {
+      const otherId = e.source === node.id ? e.target : e.source;
+      const other = nodesMap[otherId];
+      return other ? { id: other.id, label: other.label.replace('\n', ' '), type: other.type } : null;
+    })
+    .filter(Boolean);
+
+  panelConnections.innerHTML = connected.map(c =>
+    `<div class="connected-node" data-id="${c.id}">
+      <span class="dot" style="background:${getColor(c.type)}"></span>
+      ${c.label}
+    </div>`
+  ).join('');
+
+  // Click on connected node
+  panelConnections.querySelectorAll('.connected-node').forEach(el => {
+    el.addEventListener('click', () => {
+      const id = el.dataset.id;
+      const target = nodesMap[id];
+      if (target) {
+        selectedId = id;
+        showInfo(target);
+      }
+    });
+  });
+
+  panel.classList.add('open');
+  overlay.classList.add('open');
+  document.getElementById('hint').classList.add('hidden');
+}
+
+function closePanel() {
+  panel.classList.remove('open');
+  overlay.classList.remove('open');
+  selectedId = null;
+  document.getElementById('hint').classList.remove('hidden');
+}
+
+panelClose.addEventListener('click', closePanel);
+overlay.addEventListener('click', closePanel);
+
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape') closePanel();
+});
+
+// ─────────────────────────────────────────────
+// LEGEND
+// ─────────────────────────────────────────────
+const legendEl = document.getElementById('legend');
+const legendColors = [
+  { label: 'Principal', color: COLORS.main },
+  { label: 'Página', color: COLORS.page },
+  { label: 'Datos', color: COLORS.data },
+  { label: 'Lógica', color: COLORS.code },
+  { label: 'Servicio', color: COLORS.service },
+  { label: 'Estilo', color: COLORS.style },
+];
+legendEl.innerHTML = legendColors.map(lc =>
+  `<div class="legend-item"><span class="legend-dot" style="background:${lc.color}"></span>${lc.label}</div>`
+).join('');
+
+// ─────────────────────────────────────────────
+// START
+// ─────────────────────────────────────────────
+render();
+</script>
+</body>
+</html>

@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Menú | Lomitería El Rey</title>
+  <!-- Bootstrap 5.3.3 CSS -->
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="style.css" />
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🥪</text></svg>">
+</head>
+<body>
+  <header class="site-header">
+    <nav class="container nav">
+      <a class="brand" href="index.html">Lomitería <span>EL REY</span></a>
+      <div class="nav-main-actions">
+        <a href="index.html" class="nav-btn">Inicio</a>
+        <a href="menu.html" class="nav-btn active">Menú y Combos</a>
+        <a href="contacto.html" class="nav-btn">Contacto</a>
+      </div>
+    </nav>
+  </header>
+
+  <main>
+    <section class="bg-warning py-5 text-center">
+        <div class="container">
+            <h1 class="display-4 fw-bold">NUESTRO MENÚ</h1>
+            <p class="lead">Elegí entre nuestros combos o armá tu lomito a gusto.</p>
+        </div>
+    </section>
+
+    <!-- Buscador -->
+    <div class="container py-3">
+      <div class="row justify-content-center">
+        <div class="col-md-6 col-lg-5">
+          <input type="text" id="search-input" class="form-control rounded-pill px-4 py-2 border-0 shadow-sm" placeholder="🔍 Buscar producto por nombre..." autocomplete="off">
+        </div>
+      </div>
+    </div>
+
+    <!-- Filtros por Categoría -->
+    <div class="container text-center">
+      <div class="d-flex gap-2 justify-content-center flex-wrap" id="category-filters">
+        <!-- Se cargan dinámicamente desde JS -->
+      </div>
+    </div>
+
+    <!-- Filtros por Precio -->
+    <div class="container py-3 text-center">
+      <div class="d-flex gap-2 justify-content-center flex-wrap" id="price-filters">
+        <button class="btn btn-outline-dark rounded-pill px-3 price-btn-filter active">Todos los precios</button>
+        <button class="btn btn-outline-dark rounded-pill px-3 price-btn-filter">Menos de $20.000</button>
+        <button class="btn btn-outline-dark rounded-pill px-3 price-btn-filter">$20.000 - $40.000</button>
+        <button class="btn btn-outline-dark rounded-pill px-3 price-btn-filter">$40.000 - $60.000</button>
+        <button class="btn btn-outline-dark rounded-pill px-3 price-btn-filter">Más de $60.000</button>
+      </div>
+    </div>
+
+    <!-- Contenedor Dinámico de Productos -->
+    <section class="container py-4 mb-5">
+      <div class="row g-4" id="menu-grid-container">
+          <!-- Los productos se cargan desde script.js -->
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer bg-white border-top py-4">
+    <div class="container d-flex flex-column flex-md-row justify-content-between align-items-center">
+      <p class="mb-0 text-muted">© <span id="year"></span> Lomitería El Rey. Marca registrada.</p>
+      <div class="footer-links mt-3 mt-md-0">
+        <a href="login.html" class="text-decoration-none text-danger fw-bold me-3 small">Acceso Admin</a>
+        <a href="#" class="text-decoration-none text-muted me-3 small">Legales</a>
+        <a href="#" class="text-decoration-none text-muted small">Privacidad</a>
+      </div>
+    </div>
+  </footer>
+
+  <script src="script.js"></script>
+</body>
+</html>
